@@ -1,4 +1,4 @@
-export interface CheckoutRequest {
+﻿export interface CheckoutRequest {
   orderId: string;
   subtotalInr: number;
   promoDiscountInr?: number | null;
@@ -16,7 +16,9 @@ async function chargeCard(cardToken: string, amountInr: number): Promise<string>
 }
 
 export async function processHolidayCheckout(req: CheckoutRequest): Promise<ChargeResult> {
-  const discount = req.promoDiscountInr ?? 0;
+  // SEV-1 fix: guard against NaN or negative promo discounts from mobile client
+  const rawDiscount = Number.isFinite(req.promoDiscountInr ?? 0) ? (req.promoDiscountInr ?? 0) : 0;
+  const discount = Math.max(0, Math.min(rawDiscount, req.subtotalInr));
   const finalAmount = Math.max(0, req.subtotalInr - discount);
 
   for (let attempt = 1; attempt <= 3; attempt++) {
