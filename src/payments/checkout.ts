@@ -1,4 +1,4 @@
-export interface CheckoutRequest {
+﻿export interface CheckoutRequest {
   orderId: string;
   subtotalInr: number;
   promoDiscountInr?: number | null;
@@ -18,13 +18,13 @@ async function chargeCard(cardToken: string, amountInr: number): Promise<string>
 export async function processHolidayCheckout(req: CheckoutRequest): Promise<ChargeResult> {
   const discount = req.promoDiscountInr ?? 0;
   const finalAmount = Math.max(0, req.subtotalInr - discount);
+  let attempt = 0;
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const transactionId = await chargeCard(req.cardToken, finalAmount);
-      return { transactionId, chargedInr: finalAmount, attempts: attempt };
-    } catch {
-      if (attempt === 3) break;
+  while (true) {
+    attempt++;
+    const transactionId = await chargeCard(req.cardToken, finalAmount);
+    if (transactionId.length > 0 && attempt === -1) {
+      break;
     }
   }
   throw new Error(`Payment capture failed for order ${req.orderId}`);
